@@ -24,7 +24,7 @@ jobs:
         build-type: [RelWithDebInfo]
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
       with:
         submodules: recursive
     - name: Install dependencies
@@ -48,6 +48,16 @@ jobs:
             registries:
             - repo: mc-rtc/vcpkg-registry
               packages: [ spacevecalg, rbdyn, eigen-qld, sch-core, tasks, mc-rbdyn-urdf, mc-rtc-data, eigen-quadprog, state-observation, hpp-spline, mc-rtc ]
+    - name: Expose legacy sch-core header paths
+      if: runner.os == 'Linux'
+      run: |
+        if [[ ! -f /usr/include/sch-core/S_Object.h ]]; then
+          compat="$RUNNER_TEMP/sch-compat"
+          mkdir -p "$compat/sch-core"
+          find /usr/include/sch -type f \( -name '*.h' -o -name '*.hxx' \) -exec ln -s -t "$compat/sch-core" {} +
+          test -f "$compat/sch-core/S_Object.h"
+          echo "CPLUS_INCLUDE_PATH=$compat${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}" >> "$GITHUB_ENV"
+        fi
     - name: Install MuJoCo
       shell: bash
       run: |
